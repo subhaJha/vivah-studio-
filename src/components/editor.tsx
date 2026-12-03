@@ -461,6 +461,7 @@ export function Editor({
                     {...register("groom")}
                   />
                 </Field>
+                {values.template === "rajbari" && ([["groomFather","বরের পিতা"],["groomMother","বরের মাতা"],["brideFather","কনের পিতা"],["brideMother","কনের মাতা"],["groomFamily","বরের পরিবার"],["brideFamily","কনের পরিবার"]] as const).map(([key,label]) => <Field key={key} label={label}><input className="field" maxLength={80} {...register(key)} /></Field>)}
                 <Field label="Introduction">
                   <textarea
                     className="field"
@@ -558,6 +559,10 @@ export function Editor({
                         {...register(`events.${index}.venue`)}
                       />
                     </Field>
+                    {values.template === "rajbari" && <>
+                      <Field label="পোশাক"><input className="field" {...register(`events.${index}.dress`)} /></Field>
+                      <Field label="পোশাকের রং"><input type="color" {...register(`events.${index}.colour`)} /></Field>
+                    </>}
                     <Button
                       variant="outline"
                       onClick={() => timeline.remove(index)}

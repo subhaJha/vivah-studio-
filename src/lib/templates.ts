@@ -20,6 +20,16 @@ export const templates: Template[] = [
     description: "A timeless celebration of Bengali traditions",
   },
   {
+    id: "rajbari",
+    title: "Rajbari · রাজবাড়ি",
+    category: "Traditional",
+    price: 999,
+    theme: "linear-gradient(145deg,#320811,#74192c)",
+    accent: "#e2bf74",
+    flower: "❦",
+    description: "A Bengali palace invitation with velvet curtains, shubhodrishti and illustrated celebration cards",
+  },
+  {
     id: "ivory-dreams",
     title: "Ivory Dreams",
     category: "Minimal",

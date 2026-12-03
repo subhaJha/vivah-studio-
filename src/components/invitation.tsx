@@ -1,5 +1,6 @@
 "use client";
 
+import { Rajbari } from "./rajbari";
 import { useRef, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -74,7 +75,7 @@ export function Invitation({
           "invitation " + template.id + (draft.font === "serif" ? " serif" : "")
         }
       >
-        <div
+        {template.id === "rajbari" ? <Rajbari draft={draft} editor={editor} assets={assets} /> : <div
           className="relative isolate overflow-hidden"
           inert={cinematic && !opened ? true : undefined}
         >
@@ -123,7 +124,7 @@ export function Invitation({
               </a>
             )}
           </section>
-        </div>
+        </div>}
         {cinematic && !opened && (
           <div
             className="fixed inset-0 z-20 flex items-center justify-center overflow-hidden text-[#f6d69f]"
@@ -157,6 +158,7 @@ export function Invitation({
           style={{ borderColor: draft.color || template.accent }}
           className="invitation-celebration border-t-4 bg-[#fcf5eb] px-7 py-16 text-center text-[#522b35]"
         >
+          {template.id !== "rajbari" && <>
           {photo && (
             <section aria-label="The couple">
               <div className="invitation-reveal mx-auto mb-10 max-w-lg overflow-hidden rounded-t-[12rem] shadow-soft">
@@ -232,6 +234,7 @@ export function Invitation({
               </ol>
             </section>
           )}
+          </>}
           {draft.rsvp && (
             <section className="invitation-reveal mx-auto mt-16 max-w-md rounded-3xl border border-[#dec7ad] bg-white/75 p-6">
               <h2 className="mb-4 text-3xl">Kindly RSVP</h2>

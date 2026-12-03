@@ -15,6 +15,10 @@ export default async function EditorPage({
   const selection = draftSchema.shape.template.safeParse(template);
   const initial = {
     ...emptyDraft,
+    ...(selection.success && selection.data === "rajbari" ? {
+      message: "আমাদের বিবাহের শুভক্ষণে আপনাদের সাদর আমন্ত্রণ।",
+      events: ["গায়ে হলুদ", "মেহেন্দি", "সঙ্গীত", "বরযাত্রী ও বিয়ে", "বৌভাত ও রিসেপশন"].map(name => ({name, date: "", time: "", venue: ""})),
+    } : {}),
     template: selection.success ? selection.data : emptyDraft.template,
   };
   if (!customer) {

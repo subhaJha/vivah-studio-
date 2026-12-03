@@ -14,6 +14,7 @@ export const slugSchema = z
 export const draftSchema = z.object({
   template: z.enum([
     "royal-bengali",
+    "rajbari",
     "ivory-dreams",
     "palace-affair",
     "blush-bloom",
@@ -22,6 +23,13 @@ export const draftSchema = z.object({
   ]),
   bride: text(60),
   groom: text(60),
+  groomFather: text(80).optional(),
+  groomMother: text(80).optional(),
+  brideFather: text(80).optional(),
+  brideMother: text(80).optional(),
+  groomFamily: text(80).optional(),
+  brideFamily: text(80).optional(),
+
   message: text(800),
   date: z.union([z.literal(""), z.iso.date()]),
   time: z.union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)]),
@@ -41,6 +49,8 @@ export const draftSchema = z.object({
     .array(
       z.object({
         name: text(80),
+        dress: text(80).optional(),
+        colour: z.string().regex(/^#[a-f0-9]{6}$/i).optional(),
         date: z.union([z.literal(""), z.iso.date()]),
         time: text(5),
         venue: text(160),
