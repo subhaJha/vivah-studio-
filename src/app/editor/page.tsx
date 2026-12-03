@@ -1,3 +1,4 @@
+import { isPalaceTemplate } from "@/lib/templates";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -15,7 +16,7 @@ export default async function EditorPage({
   const selection = draftSchema.shape.template.safeParse(template);
   const initial = {
     ...emptyDraft,
-    ...(selection.success && selection.data === "rajbari" ? {
+    ...(selection.success && isPalaceTemplate(selection.data) ? {
       message: "আমাদের বিবাহের শুভক্ষণে আপনাদের সাদর আমন্ত্রণ।",
       events: ["গায়ে হলুদ", "মেহেন্দি", "সঙ্গীত", "বরযাত্রী ও বিয়ে", "বৌভাত ও রিসেপশন"].map(name => ({name, date: "", time: "", venue: ""})),
     } : {}),

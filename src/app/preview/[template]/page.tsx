@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { siteOrigin } from "@/lib/site";
-import { templates } from "@/lib/templates";
+import { templates, isPalaceTemplate } from "@/lib/templates";
 import { notFound } from "next/navigation";
 import { Invitation } from "@/components/invitation";
 import { draftSchema, sampleDraft } from "@/lib/invitation";
@@ -41,7 +41,7 @@ export default async function Preview({ params }: Props) {
           </Link>
         </Button>
       </div>
-      <Invitation draft={{ ...sampleDraft, template: parsed.data, ...(parsed.data === "rajbari" ? { groom: "অর্জুন", bride: "অনন্যা", venue: "রাজবাড়ির প্রাঙ্গণ", address: "কলকাতা", message: "আমাদের বিবাহের শুভক্ষণে আপনাদের সাদর আমন্ত্রণ।", events: ["গায়ে হলুদ","মেহেন্দি","সঙ্গীত","বরযাত্রী ও বিয়ে","বৌভাত ও রিসেপশন"].map(name => ({name,date:"2027-02-14",time:"18:30",venue:"রাজবাড়ি"})) } : {}) }} />
+      <Invitation draft={{ ...sampleDraft, template: parsed.data, ...(isPalaceTemplate(parsed.data) ? { groom: "অর্জুন", bride: "অনন্যা", venue: "রাজবাড়ির প্রাঙ্গণ", address: "কলকাতা", message: "আমাদের বিবাহের শুভক্ষণে আপনাদের সাদর আমন্ত্রণ।", events: ["গায়ে হলুদ","মেহেন্দি","সঙ্গীত","বরযাত্রী ও বিয়ে","বৌভাত ও রিসেপশন"].map(name => ({name,date:"2027-02-14",time:"18:30",venue:"রাজবাড়ি"})) } : {}) }} />
     </main>
   );
 }

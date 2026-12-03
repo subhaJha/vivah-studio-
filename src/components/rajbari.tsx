@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Draft } from "@/lib/invitation";
+import { palaceStyle } from "@/lib/palace-design";
 
 export function Rajbari({ draft, assets, editor }: {
   draft: Draft; assets: Record<string, string>; editor: boolean;
@@ -29,5 +30,5 @@ export function Rajbari({ draft, assets, editor }: {
   const config = JSON.stringify(wedding).replaceAll("<","\\u003c");
   const html = shell.replace(/const wedding=([\s\S]+?);\s*const art=/, (_,defaults) =>
     "const defaults="+defaults+";const wedding={...defaults,..."+config+"};if(!wedding.events.length)wedding.events=defaults.events;const art=");
-  return <iframe title="রাজবাড়ির বিবাহের আমন্ত্রণপত্র" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" className="block h-[100svh] w-full border-0" srcDoc={html} />;
+  return <iframe title="রাজবাড়ির বিবাহের আমন্ত্রণপত্র" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" className="block h-[100svh] w-full border-0" srcDoc={html.replace("</style>", () => "</style>" + palaceStyle(draft.template))} />;
 }

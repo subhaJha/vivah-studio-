@@ -44,3 +44,15 @@ For browser tests, run `npx playwright install chromium`, start a server without
 Push the validated `main` branch to `subhaJha/vivah-studio-`. In the existing Vercel project `vivah-studio`, confirm the Git connection and configure the environment variables before a production deployment. Use the Next.js preset with the repository root as the root directory. After the build succeeds, verify the marketplace, editor, preview, and authenticated and public invitation routes. Keep Vercel authentication disabled for published guest URLs if guests need anonymous access.
 
 The sample couple photo was generated for Vivah Studio. The example invitation and testimonial use fictional content.
+
+### Cinematic Bengali themes and guest links
+
+Choose Rajbari, Padma Kunja or Chandra Mahal from Templates. In the editor,
+**Get preview link** creates a snapshot that guests can open on another device.
+The URL fragment contains the invitation text. Anyone who receives the link
+can read or forward it. Uploaded media and RSVP collection require publication.
+Generate a new preview link after making edits. Publishing opens the sharing
+controls with the permanent guest URL.
+
+Apply `supabase/migrations/202612030002_palace_themes.sql` after the Rajbari
+migration to enable both new templates for cloud drafts and paid publication.

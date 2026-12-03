@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { previewLink } from "@/lib/preview-link";
 import { Invitation } from "@/components/invitation";
 import { draftSchema, publishSchema, type Draft } from "@/lib/invitation";
-import { templates } from "@/lib/templates";
+import { templates, isPalaceTemplate } from "@/lib/templates";
 
 type CheckoutOptions = {
   key: string;
@@ -87,6 +88,7 @@ export function Editor({
   const [saving, setSaving] = useState(false);
   const [working, setWorking] = useState(false);
   const [assets, setAssets] = useState(initialAssets);
+  const [shared, setShared] = useState("");
   const [live, setLive] = useState(published);
   const [qr, setQr] = useState("");
   const [ready, setReady] = useState(!demo);
@@ -257,6 +259,8 @@ export function Editor({
       if (!(await save.current(true))) return;
       const result = await request("publish", parsed.data);
       setLive(result.slug);
+      setTab("Sharing");
+      setShared(location.origin + "/invite/" + result.slug);
       setQr("");
       setNotice("Invitation published. Your guest link is ready.");
     } catch (error) {
@@ -398,6 +402,12 @@ export function Editor({
           >
             {paymentMode ? "Checkout" : "Demo checkout"}
           </Button>
+          <Button size="sm" variant="outline" disabled={!ready} onClick={() => {
+            setTab("Sharing");
+            if (live) { setShared(link()); return; }
+            try {setShared(previewLink(getValues(), location.origin));}
+            catch (error) { setShared(""); setNotice(error instanceof Error ? error.message : "Could not create preview link."); }
+          }}>{live ? "Share invitation" : "Get preview link"}</Button>
           {demo ? (
             accountAvailable && (
               <Button size="sm" asChild>
@@ -417,6 +427,14 @@ export function Editor({
           )}
         </div>
       </header>
+      {shared && <section aria-label="Share invitation" className="mx-5 my-3 grid max-w-xl gap-2 rounded-xl border bg-white p-4">
+        <label className="text-sm font-semibold">{live ? "Published guest link" : "Shareable preview link"}
+          <input readOnly className="field mt-1 w-full" value={live ? link() : shared} onFocus={e=>e.target.select()} />
+        </label>
+        {!live && <p className="text-sm">Anyone with this link can see the invitation details as they are now. Uploaded media and RSVPs are available on published invitations. Generate a fresh link after editing.</p>}
+        <div className="flex flex-wrap gap-4"><button type="button" onClick={async()=>{try {await navigator.clipboard.writeText(live ? link() : shared);setNotice("Link copied.");}catch {setNotice("Select and copy the link above.");}}}>Copy guest link</button>
+        <a target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text="+encodeURIComponent(live ? link() : shared)}>WhatsApp</a></div>
+      </section>}
       <p aria-live="polite" className="min-h-10 px-5 py-2 text-sm text-wine">
         {saving
           ? "Saving your draft to your account…"
@@ -467,7 +485,7 @@ export function Editor({
                     {...register("groom")}
                   />
                 </Field>
-                {values.template === "rajbari" && ([["groomFather","বরের পিতা"],["groomMother","বরের মাতা"],["brideFather","কনের পিতা"],["brideMother","কনের মাতা"],["groomFamily","বরের পরিবার"],["brideFamily","কনের পরিবার"]] as const).map(([key,label]) => <Field key={key} label={label}><input className="field" maxLength={80} {...register(key)} /></Field>)}
+                {isPalaceTemplate(values.template) && ([["groomFather","বরের পিতা"],["groomMother","বরের মাতা"],["brideFather","কনের পিতা"],["brideMother","কনের মাতা"],["groomFamily","বরের পরিবার"],["brideFamily","কনের পরিবার"]] as const).map(([key,label]) => <Field key={key} label={label}><input className="field" maxLength={80} {...register(key)} /></Field>)}
                 <Field label="Introduction">
                   <textarea
                     className="field"
@@ -565,7 +583,7 @@ export function Editor({
                         {...register(`events.${index}.venue`)}
                       />
                     </Field>
-                    {values.template === "rajbari" && <>
+                    {isPalaceTemplate(values.template) && <>
                       <Field label="পোশাক"><input className="field" {...register(`events.${index}.dress`)} /></Field>
                       <Field label="পোশাকের রং"><input type="color" {...register(`events.${index}.colour`)} /></Field>
                     </>}

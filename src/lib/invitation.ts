@@ -15,6 +15,8 @@ export const draftSchema = z.object({
   template: z.enum([
     "royal-bengali",
     "rajbari",
+    "padma-kunja",
+    "chandra-mahal",
     "ivory-dreams",
     "palace-affair",
     "blush-bloom",

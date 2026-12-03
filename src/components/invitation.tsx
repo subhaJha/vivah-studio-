@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { dateLabel, type Draft } from "@/lib/invitation";
-import { templates } from "@/lib/templates";
+import { templates, isPalaceTemplate } from "@/lib/templates";
 
 export function Invitation({
   draft,
@@ -75,7 +75,7 @@ export function Invitation({
           "invitation " + template.id + (draft.font === "serif" ? " serif" : "")
         }
       >
-        {template.id === "rajbari" ? <Rajbari draft={draft} editor={editor} assets={assets} /> : <div
+        {isPalaceTemplate(template.id) ? <Rajbari draft={draft} editor={editor} assets={assets} /> : <div
           className="relative isolate overflow-hidden"
           inert={cinematic && !opened ? true : undefined}
         >
@@ -158,7 +158,7 @@ export function Invitation({
           style={{ borderColor: draft.color || template.accent }}
           className="invitation-celebration border-t-4 bg-[#fcf5eb] px-7 py-16 text-center text-[#522b35]"
         >
-          {template.id !== "rajbari" && <>
+          {!isPalaceTemplate(template.id) && <>
           {photo && (
             <section aria-label="The couple">
               <div className="invitation-reveal mx-auto mb-10 max-w-lg overflow-hidden rounded-t-[12rem] shadow-soft">
