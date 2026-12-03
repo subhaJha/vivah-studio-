@@ -216,7 +216,13 @@ export function Editor({
           field === "photo"
             ? "00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000001.jpg"
             : "00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000002.mp3";
-        setAssets((prev) => ({ ...prev, [path]: URL.createObjectURL(file) }));
+        const source = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+        setAssets((prev) => ({ ...prev, [path]: source }));
         setValue(field, path);
         setNotice("Media added for this preview session.");
       } else {
