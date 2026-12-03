@@ -1,5 +1,6 @@
 "use client";
 
+import { soundtracks } from "@/lib/soundtrack";
 import { Rajbari } from "./rajbari";
 import { useRef, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
@@ -33,7 +34,9 @@ export function Invitation({
   const photo =
     assets[draft.photo] ||
     (!editor && !slug && cinematic ? "/bengali-wedding.webp" : undefined);
-  const audio = assets[draft.music];
+  const audio = assets[draft.music] || (draft.soundtrack ? "/music/"+draft.soundtrack+".mp3" : draft.songUrl?.startsWith("https://") ? draft.songUrl : undefined);
+  const [failedAudio,setFailedAudio] = useState<string>();
+  const songName = draft.soundtrack ? soundtracks[draft.soundtrack] : draft.musicName || "আমাদের গান";
 
   async function open() {
     setOpening(true);
@@ -75,6 +78,11 @@ export function Invitation({
           "invitation " + template.id + (draft.font === "serif" ? " serif" : "")
         }
       >
+        {audio && <section className="sticky top-0 z-10 flex flex-wrap items-center justify-center gap-2 bg-[#351321] px-3 py-2 text-center text-[#ffeabc]">
+          <span className="text-sm">♫ {songName}</span>
+          <audio key={audio} src={audio} onError={()=>setFailedAudio(audio)} onCanPlay={()=>setFailedAudio(undefined)} controls loop preload="metadata" aria-label={"Play "+songName} className="h-10 max-w-full" />
+          {failedAudio === audio && <small role="status">This recording could not load. Check the audio link or choose a library song.</small>}
+        </section>}
         {isPalaceTemplate(template.id) ? <Rajbari draft={draft} editor={editor} assets={assets} /> : <div
           className="relative isolate overflow-hidden"
           inert={cinematic && !opened ? true : undefined}
@@ -172,15 +180,6 @@ export function Invitation({
               </div>
               <p className="mx-auto mb-9 max-w-sm italic">{draft.message}</p>
             </section>
-          )}
-          {audio && (
-            <audio
-              className="mx-auto mb-8 max-w-full"
-              src={audio}
-              preload="none"
-              controls
-              aria-label="Background music"
-            />
           )}
           <section className="invitation-reveal mx-auto max-w-xl rounded-3xl border border-[#d6b992] bg-white/70 px-6 py-10">
             <span className="mb-3 block text-3xl text-wine" aria-hidden>

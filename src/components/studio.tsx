@@ -68,6 +68,9 @@ function TemplateArt({
       <div className="absolute right-3 bottom-4 text-5xl opacity-40">
         {template.flower}
       </div>
+      {(template.id === "nouka-bilas" || template.id === "deepabali") && (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-1 h-20 bg-contain bg-bottom bg-no-repeat" style={{backgroundImage: `url(/${template.id}.svg)`}} />
+      )}
       <div className="relative z-10 px-7">
         <div
           className={

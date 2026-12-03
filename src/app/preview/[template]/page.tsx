@@ -41,7 +41,7 @@ export default async function Preview({ params }: Props) {
           </Link>
         </Button>
       </div>
-      <Invitation draft={{ ...sampleDraft, template: parsed.data, ...(isPalaceTemplate(parsed.data) ? { groom: "অর্জুন", bride: "অনন্যা", venue: "রাজবাড়ির প্রাঙ্গণ", address: "কলকাতা", message: "আমাদের বিবাহের শুভক্ষণে আপনাদের সাদর আমন্ত্রণ।", events: ["গায়ে হলুদ","মেহেন্দি","সঙ্গীত","বরযাত্রী ও বিয়ে","বৌভাত ও রিসেপশন"].map(name => ({name,date:"2027-02-14",time:"18:30",venue:"রাজবাড়ি"})) } : {}) }} />
+      <Invitation draft={{ ...sampleDraft, template: parsed.data, soundtrack: parsed.data === "nouka-bilas" ? "river-at-dawn" : parsed.data === "deepabali" ? "festival-lights" : undefined, ...(isPalaceTemplate(parsed.data) ? { groom: "অর্জুন", bride: "অনন্যা", venue: "রাজবাড়ির প্রাঙ্গণ", address: "কলকাতা", message: "আমাদের বিবাহের শুভক্ষণে আপনাদের সাদর আমন্ত্রণ।", events: ["গায়ে হলুদ","মেহেন্দি","সঙ্গীত","বরযাত্রী ও বিয়ে","বৌভাত ও রিসেপশন"].map(name => ({name,date:"2027-02-14",time:"18:30",venue:"রাজবাড়ি"})) } : {}) }} />
     </main>
   );
 }

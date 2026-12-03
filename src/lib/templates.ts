@@ -9,7 +9,7 @@ export type Template = {
   description: string;
 };
 export function isPalaceTemplate(id: string) {
-  return ["rajbari", "padma-kunja", "chandra-mahal"].includes(id);
+  return ["rajbari", "padma-kunja", "chandra-mahal", "nouka-bilas", "deepabali"].includes(id);
 }
 export const templates: Template[] = [
   {
@@ -51,6 +51,16 @@ export const templates: Template[] = [
     accent: "#e2def7",
     flower: "☾",
     description: "A moonlit Bengali palace with silver stars, indigo curtains and illustrated festivities",
+  },
+  {
+    id: "nouka-bilas", title: "Nouka Bilas · নৌকাবিলাস", category: "Traditional",
+    price: 999, theme: "linear-gradient(135deg,#10405a,#317d81)", accent: "#ffe0a7", flower: "≈",
+    description: "Set sail beneath a saffron sky, with riverboats and rippling gold water.",
+  },
+  {
+    id: "deepabali", title: "Deepabali · দীপাবলি", category: "Royal",
+    price: 999, theme: "linear-gradient(135deg,#321138,#943c49)", accent: "#ffc878", flower: "✧",
+    description: "A lamp-lit palace with brass diyas, embroidered borders and warm amber light.",
   },
   {
     id: "ivory-dreams",

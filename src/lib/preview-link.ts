@@ -1,7 +1,7 @@
 import { draftSchema, emptyDraft, type Draft } from "./invitation";
 
 export function previewLink(draft: Draft, origin: string) {
-  const safe = draftSchema.parse({...draft, slug:"", photo:"", music:"", rsvp:false});
+  const safe = draftSchema.parse({...draft, slug:"", photo:"", music:"", musicName:"", rsvp:false});
   const changes = Object.fromEntries(Object.entries(safe).filter(([k,v]) =>
     JSON.stringify(v) !== JSON.stringify(emptyDraft[k as keyof Draft])
   ));

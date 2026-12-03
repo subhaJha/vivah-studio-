@@ -56,3 +56,11 @@ controls with the permanent guest URL.
 
 Apply `supabase/migrations/202612030002_palace_themes.sql` after the Rajbari
 migration to enable both new templates for cloud drafts and paid publication.
+
+Nouka Bilas and Deepabali add illustrated riverboat and oil-lamp scenes. Apply
+the 202612030003 migration to register both in configured Supabase projects.
+In the Music tab, choose an original instrumental, enter a public HTTPS audio
+file URL, or upload an MP3. Library and URL selections play in guest preview
+links. Uploaded recordings play in the editor and travel with published
+invitations. The demo keeps the last uploaded recording in browser storage
+when space permits. Playback starts when the listener presses Play.

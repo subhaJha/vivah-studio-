@@ -23,12 +23,12 @@ export function Rajbari({ draft, assets, editor }: {
     ...draft, editor, timeZone: "Asia/Kolkata",
     weddingISO: draft.date ? draft.date+"T"+(draft.time || "00:00")+":00+05:30" : "",
     venue: [draft.venue,draft.address].filter(Boolean).join(", "),
-    families: [draft.groomFamily,draft.brideFamily], song: assets[draft.music] || "",
+    families: [draft.groomFamily,draft.brideFamily], song: "",
     photos: assets[draft.photo] ? [{src: assets[draft.photo],caption:[draft.groom,draft.bride].filter(Boolean).join(" ও ")}] : [],
     events: draft.events.map(e=>({...e,place:e.venue,date:e.date ? new Intl.DateTimeFormat("bn-IN",{dateStyle:"full",timeZone:"UTC"}).format(new Date(e.date+"T00:00:00Z")) : ""})),
   };
   const config = JSON.stringify(wedding).replaceAll("<","\\u003c");
   const html = shell.replace(/const wedding=([\s\S]+?);\s*const art=/, (_,defaults) =>
     "const defaults="+defaults+";const wedding={...defaults,..."+config+"};if(!wedding.events.length)wedding.events=defaults.events;const art=");
-  return <iframe title="রাজবাড়ির বিবাহের আমন্ত্রণপত্র" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" className="block h-[100svh] w-full border-0" srcDoc={html.replace("</style>", () => "</style>" + palaceStyle(draft.template))} />;
+  return <iframe title="রাজবাড়ির বিবাহের আমন্ত্রণপত্র" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" className="block h-[100svh] w-full border-0" srcDoc={html.replace("</style>", () => "</style><style>#song{display:none}</style>" + palaceStyle(draft.template))} />;
 }

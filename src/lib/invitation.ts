@@ -15,6 +15,8 @@ export const draftSchema = z.object({
   template: z.enum([
     "royal-bengali",
     "rajbari",
+    "nouka-bilas",
+    "deepabali",
     "padma-kunja",
     "chandra-mahal",
     "ivory-dreams",
@@ -40,6 +42,9 @@ export const draftSchema = z.object({
   maps: url,
   photo: asset,
   music: asset,
+  musicName: text(120).optional(),
+  soundtrack: z.enum(["river-at-dawn","festival-lights"]).optional(),
+  songUrl: url.optional(),
   color: z.union([z.literal(""), z.string().regex(/^#[a-fA-F0-9]{6}$/)]),
   font: z.enum(["serif", "sans"]),
   background: z.enum(["classic", "pattern"]),

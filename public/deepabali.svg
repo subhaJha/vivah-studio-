@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 90"><defs><g id="lamp"><path d="M-24 0Q0 28 24 0Z" fill="#e2aa60"/><path d="M0-30Q15-10 0-2Q-9-9 0-30" fill="#ffe7ad"/></g></defs><g stroke="#d8ab6b" fill="none"><path d="M0 10Q100 65 200 10Q300 65 400 10"/></g><use href="#lamp" x="100" y="61"/><use href="#lamp" x="300" y="61"/><use href="#lamp" x="200" y="45"/></svg>

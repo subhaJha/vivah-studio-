@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { soundtracks } from "@/lib/soundtrack";
 import { previewLink } from "@/lib/preview-link";
 import { Invitation } from "@/components/invitation";
 import { draftSchema, publishSchema, type Draft } from "@/lib/invitation";
@@ -95,14 +96,19 @@ export function Editor({
 
   useEffect(() => {
     if (!demo) return;
+    let restoredAsset: Record<string,string> | undefined;
     try {
       const stored = JSON.parse(localStorage.getItem(demoKey) ?? "null");
       const parsed = draftSchema.safeParse(stored);
       if (parsed.success) {
+        const cached = parsed.data.music ? localStorage.getItem(demoKey + "-audio") : null;
+        const recording = cached ? JSON.parse(cached) : null;
+        const restored = recording?.path === parsed.data.music && typeof recording.source === "string";
+        if (restored) restoredAsset = {[parsed.data.music]: recording.source};
         const data = {
           ...parsed.data,
           photo: "",
-          music: "",
+          music: restored ? parsed.data.music : "",
           template:
             stored.entryTemplate === initial.template
               ? parsed.data.template
@@ -114,7 +120,7 @@ export function Editor({
     } catch {
       /* The demo can start with an empty draft. */
     }
-    const readyTimer = setTimeout(() => setReady(true), 0);
+    const readyTimer = setTimeout(() => { if (restoredAsset) setAssets(restoredAsset); setReady(true); }, 0);
     return () => clearTimeout(readyTimer);
   }, [demo, initial.template, reset]);
 
@@ -214,7 +220,7 @@ export function Editor({
     setWorking(true);
     try {
       if (demo) {
-        const path =
+        let path =
           field === "photo"
             ? "00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000001.jpg"
             : "00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000002.mp3";
@@ -224,9 +230,17 @@ export function Editor({
           reader.onerror = () => reject(reader.error);
           reader.readAsDataURL(file);
         });
+        let persisted = false;
+        if (field === "music") {
+          path = crypto.randomUUID()+"/"+crypto.randomUUID()+".mp3";
+          try {
+            localStorage.setItem(demoKey+"-audio",JSON.stringify({path,source}));
+            persisted = true;
+          } catch { /* Storage may be full or disabled. Playback still works. */ }
+        }
         setAssets((prev) => ({ ...prev, [path]: source }));
         setValue(field, path);
-        setNotice("Media added for this preview session.");
+        setNotice(persisted ? "Song saved in this browser." : "Media added for this preview session.");
       } else {
         const form = new FormData();
         form.set("file", file);
@@ -240,6 +254,11 @@ export function Editor({
         setAssets((prev) => ({ ...prev, [result.path]: result.url }));
         setValue(field, result.path);
         setNotice("Media uploaded.");
+      }
+      if (field === "music") {
+        setValue("musicName",file.name.slice(0,120));
+        setValue("soundtrack",undefined);
+        setValue("songUrl","");
       }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Upload failed.");
@@ -690,6 +709,21 @@ export function Editor({
             )}
             {tab === "Music" && (
               <>
+                <Field label="Invitation soundtrack">
+                  <select className="field" value={values.soundtrack || ""} onChange={e=>{
+                    setValue("soundtrack",e.target.value ? e.target.value as keyof typeof soundtracks : undefined);
+                    setValue("music",""); setValue("musicName",""); setValue("songUrl","");
+                  }}>
+                    <option value="">Choose a song</option>
+                    {Object.entries(soundtracks).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+                  </select>
+                </Field>
+                <Field label="Public HTTPS audio link">
+                  <input type="url" className="field" placeholder="https://…/song.mp3" value={values.songUrl || ""} onChange={e=>{
+                    setValue("songUrl",e.target.value); setValue("soundtrack",undefined); setValue("music",""); setValue("musicName","");
+                  }}/>
+                </Field>
+                <p className="text-sm">Library songs and public audio links travel with your shared preview. For a private upload, publish to share the recording with guests.</p>
                 <Field label="Background music (MP3)">
                   <input
                     className="field"
@@ -703,10 +737,10 @@ export function Editor({
                   Guests can play, pause, and mute music using the invitation’s
                   audio controls.
                 </p>
-                {values.music && (
+                {(values.music || values.soundtrack || values.songUrl) && (
                   <Button
                     variant="outline"
-                    onClick={() => setValue("music", "")}
+                    onClick={() => {setValue("music", ""); setValue("musicName",""); setValue("songUrl",""); setValue("soundtrack",undefined);}}
                   >
                     Remove music
                   </Button>
