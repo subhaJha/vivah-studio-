@@ -55,7 +55,7 @@ const provider = createServer(async (req, res) => {
   } else if (route === "/rest/v1/invitations") {
     data = savedDraft ? [{ draft: savedDraft, revision: 1 }] : [];
   } else if (route.endsWith("/publish_studio_draft")) {
-    data = payments.size ? "published" : "payment";
+    data = "published";
   } else if (route.endsWith("/record_studio_view")) {
     views++;
     data = null;
@@ -184,7 +184,8 @@ try {
       { id: invitation, revision: 1, action: "publish", draft },
       { cookie },
     );
-  assert.equal((await publish()).status, 402);
+  assert.equal((await publish()).status, 200);
+  assert.equal((await post("/api/checkout", {}, { cookie })).status, 410);
   const picture = await sharp({
     create: { width: 40, height: 60, channels: 3, background: "#7c243e" },
   })

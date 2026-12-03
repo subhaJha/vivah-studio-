@@ -15,13 +15,11 @@ export async function manage(form: FormData) {
       .object({
         id: z.string().max(80),
         title: z.string().trim().min(1).max(90),
-        amount: z.coerce.number().int().min(1).max(10000000),
         active: z.boolean(),
       })
       .safeParse({
         id: identifier,
         title: form.get("title"),
-        amount: form.get("amount"),
         active: form.get("active") === "on",
       });
     if (!input.success) redirect("/admin?view=templates&result=invalid");
@@ -29,7 +27,6 @@ export async function manage(form: FormData) {
       .from("templates")
       .update({
         title: input.data.title,
-        price: input.data.amount,
         active: input.data.active,
       })
       .eq("id", input.data.id);

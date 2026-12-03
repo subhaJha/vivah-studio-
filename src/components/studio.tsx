@@ -18,9 +18,6 @@ const navigation = [
   { label: "Templates", href: "/templates" },
   { label: "Dashboard", href: "/dashboard" },
 ];
-function money(n: number) {
-  return "₹" + n.toLocaleString("en-IN");
-}
 function Card({
   children,
   className = "",
@@ -332,7 +329,7 @@ function TemplateTile({ template }: { template: Template }) {
           <h3 className="serif text-xl">{template.title}</h3>
           <p className="mt-1 text-xs text-muted">{template.description}</p>
           <div className="mt-2 text-sm font-bold text-wine">
-            {money(template.price)}
+            Free
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-2">
@@ -459,10 +456,7 @@ export default function Studio({
             </Button>
             <h2 className="serif mt-16 text-4xl">Pricing</h2>
             <p className="mt-4">
-              Free to customize.{" "}
-              {catalog.length
-                ? `Publish from ₹${Math.min(...catalog.map((t) => t.price)).toLocaleString("en-IN")} with a one-time payment per invitation.`
-                : "Publishing prices will appear when templates are available."}
+              Every template is free to customize, publish, and share.
             </p>
             <h2 className="serif mt-16 text-4xl">Testimonials</h2>
             <blockquote className="mt-4 border-l-2 border-wine pl-4 italic">
@@ -471,7 +465,7 @@ export default function Studio({
             </blockquote>
             <h2 className="serif mt-16 text-4xl">Frequently asked questions</h2>
             <details className="mt-4 border-b py-4">
-              <summary>Can I preview my invitation before paying?</summary>
+              <summary>Can I preview my invitation before sharing?</summary>
               <p className="mt-2">
                 Yes. Use the editor to preview your invitation on mobile or
                 desktop.

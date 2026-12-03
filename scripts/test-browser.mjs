@@ -82,10 +82,7 @@ try {
       .getAttribute("aria-pressed"),
     "true",
   );
-  await page
-    .getByRole("button", { name: "Demo checkout", exact: true })
-    .click();
-  await page.getByText("Demo checkout complete.", { exact: false }).waitFor();
+  assert.equal(await page.getByRole("button", { name: /checkout/i }).count(), 0);
   await page.reload();
   assert.equal(await page.getByLabel("Bride name").inputValue(), "Riya");
   await page.goto(base + "/preview/royal-bengali");

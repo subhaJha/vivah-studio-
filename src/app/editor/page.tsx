@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Editor } from "@/components/editor";
 import { draftSchema, emptyDraft } from "@/lib/invitation";
-import { configured, db, media, paymentsConfigured, user } from "@/lib/server";
+import { configured, db, media, user } from "@/lib/server";
 
 export default async function EditorPage({
   searchParams,
@@ -30,7 +30,6 @@ export default async function EditorPage({
         id=""
         initial={initial}
         revision={0}
-        paymentMode={false}
         demo
         accountAvailable={configured()}
       />
@@ -44,7 +43,6 @@ export default async function EditorPage({
         id={newId}
         initial={initial}
         revision={0}
-        paymentMode={paymentsConfigured()}
       />
     );
   }
@@ -74,7 +72,6 @@ export default async function EditorPage({
       id={id}
       initial={draft}
       revision={invitation.data.revision}
-      paymentMode={paymentsConfigured()}
       published={publication.data?.slug}
       initialAssets={await media(draft)}
     />

@@ -10,21 +10,6 @@ import { Invitation } from "@/components/invitation";
 import { draftSchema, publishSchema, type Draft } from "@/lib/invitation";
 import { templates, isPalaceTemplate } from "@/lib/templates";
 
-type CheckoutOptions = {
-  key: string;
-  order_id: string;
-  amount: number;
-  currency: string;
-  name: string;
-  handler: (receipt: Record<string, string>) => void;
-  modal: { ondismiss: () => void };
-};
-type RazorpayWindow = Window & {
-  Razorpay?: new (options: CheckoutOptions) => {
-    open: () => void;
-    on: (name: string, fn: () => void) => void;
-  };
-};
 const events = [
   "Engagement",
   "Haldi",
@@ -60,7 +45,6 @@ export function Editor({
   initial,
   revision,
   published,
-  paymentMode,
   demo = false,
   accountAvailable = true,
   initialAssets = {},
@@ -69,7 +53,6 @@ export function Editor({
   initial: Draft;
   revision: number;
   published?: string;
-  paymentMode: boolean;
   demo?: boolean;
   accountAvailable?: boolean;
   initialAssets?: Record<string, string>;
@@ -289,92 +272,6 @@ export function Editor({
     }
   }
 
-  async function checkout() {
-    setWorking(true);
-    setNotice("Preparing checkout…");
-    try {
-      if (!(await save.current(true))) return;
-      if (!paymentMode) {
-        setNotice(
-          "Demo checkout complete. No payment was collected and no publishing entitlement was created.",
-        );
-        return;
-      }
-      const win = window as RazorpayWindow;
-      if (!win.Razorpay)
-        await new Promise<void>((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = "https://checkout.razorpay.com/v1/checkout.js";
-          const fail = () => {
-            clearTimeout(timeout);
-            script.remove();
-            reject(new Error("Checkout could not load. Please try again."));
-          };
-          const timeout = setTimeout(fail, 12000);
-          script.onload = () => {
-            clearTimeout(timeout);
-            resolve();
-          };
-          script.onerror = fail;
-          document.head.append(script);
-        });
-      if (!win.Razorpay) throw new Error("Checkout could not load.");
-      const response = await fetch("/api/checkout", {
-        signal: AbortSignal.timeout(15000),
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
-      });
-      const order = await response.json();
-      if (!response.ok) throw new Error(order.message);
-      const control = new win.Razorpay({
-        key: order.key,
-        order_id: order.order,
-        amount: order.amount,
-        currency: "INR",
-        name: "Vivah Studio",
-        handler: async (receipt) => {
-          setNotice("Verifying payment…");
-          try {
-            const verified = await fetch("/api/checkout/verify", {
-              signal: AbortSignal.timeout(15000),
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(receipt),
-            });
-            const result = await verified.json();
-            if (!verified.ok) throw new Error(result.message);
-            setNotice(
-              result.status === "captured"
-                ? "Payment verified. Your invitation is ready to publish."
-                : result.status === "failed"
-                  ? "Payment failed. Check your order history before retrying."
-                  : "Payment submitted. Try publishing once the payment is captured.",
-            );
-          } catch {
-            setNotice(
-              "Check your order history for payment status before retrying.",
-            );
-          }
-        },
-        modal: {
-          ondismiss: () =>
-            setNotice(
-              "Checkout closed. You can retry if payment was incomplete.",
-            ),
-        },
-      });
-      control.on("payment.failed", () =>
-        setNotice("Payment failed. You can retry checkout."),
-      );
-      control.open();
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Checkout failed.");
-    } finally {
-      setWorking(false);
-    }
-  }
-
   const link = () => location.origin + "/invite/" + live;
   function leave(event: React.MouseEvent<HTMLAnchorElement>) {
     if (
@@ -412,14 +309,6 @@ export function Editor({
             }
           >
             {saving ? "Saving…" : "Save draft"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={working || !ready}
-            onClick={() => void checkout()}
-          >
-            {paymentMode ? "Checkout" : "Demo checkout"}
           </Button>
           <Button size="sm" variant="outline" disabled={!ready} onClick={() => {
             setTab("Sharing");

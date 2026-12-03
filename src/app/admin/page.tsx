@@ -149,7 +149,7 @@ export default async function Admin({
       id: t.id,
       name: t.title,
       status: t.active ? "Active" : "Hidden",
-      detail: money(t.price),
+      detail: "Free",
       price: t.price,
       active: t.active,
     }));
@@ -368,18 +368,6 @@ export default async function Admin({
                               required
                               maxLength={90}
                               className="w-36 rounded border p-1"
-                            />
-                          </label>
-                          <label>
-                            Paise{" "}
-                            <input
-                              type="number"
-                              name="amount"
-                              className="w-24 rounded border p-1"
-                              defaultValue={row.price}
-                              min={1}
-                              max={10000000}
-                              required
                             />
                           </label>
                           <label>

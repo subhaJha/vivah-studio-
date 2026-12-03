@@ -40,11 +40,7 @@ export async function POST(req: Request) {
       p_revision: revision,
     });
     if (error) return failed("Publishing failed. Try again.", 503);
-    if (data === "payment")
-      return failed(
-        "Complete checkout for this template before publishing.",
-        402,
-      );
+    if (data === "payment") return failed("Free publishing requires the latest database migration.", 503);
     if (data === "slug")
       return failed("This invitation link is already taken.", 409);
     if (data !== "published")

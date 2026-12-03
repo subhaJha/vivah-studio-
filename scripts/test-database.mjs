@@ -52,7 +52,7 @@ try {
     ]);
   assert.equal(await save(0, draft), 1);
   assert.equal(await save(0, draft), null);
-  assert.equal(await publish(1), "payment");
+  assert.equal(await publish(1), "published");
   await pg.query(
     "insert into public.orders(provider_order,invitation,template,amount) values('order_test',$1,'royal-bengali',99900)",
     [id],
@@ -65,7 +65,7 @@ try {
       amount,
     ]);
   assert.equal(await payment("a", "pay_test", "failed"), "recorded");
-  assert.equal(await publish(1), "payment");
+  assert.equal(await publish(1), "published");
   assert.equal(await payment("b", "pay_test", "captured", 1), "mismatch");
   assert.equal(await payment("b", "pay_test", "captured"), "recorded");
   assert.equal(await payment("b", "pay_test", "captured"), "duplicate");
@@ -148,7 +148,7 @@ try {
     /permission denied/,
   );
   console.log(
-    "PostgreSQL checks passed for RLS, payment gating, autosave revisions, snapshots, analytics, and RSVP limits.",
+    "PostgreSQL checks passed for RLS, free publication, autosave revisions, snapshots, analytics, and RSVP limits.",
   );
 } finally {
   await pg.close();

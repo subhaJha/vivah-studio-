@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. With no external credentials, the marketplace, interactive templates, and editor run in demo mode. Demo drafts are stored in the browser and uploaded media lasts for the current preview session. Demo checkout collects no money. Public links are available after a verified payment and publication.
+Open http://localhost:3000. With no external credentials, the marketplace, interactive templates, and editor run in demo mode. Demo drafts are stored in the browser and uploaded media lasts for the current preview session. Shareable preview links work in demo mode. Sign in to a configured Supabase installation for permanent published links and guest RSVPs.
 
 ## Connect Supabase
 
@@ -23,9 +23,9 @@ Open http://localhost:3000. With no external credentials, the marketplace, inter
 
 Drafts and guest replies are private. Publication copies the validated draft into a separate snapshot. The public route reads only snapshots and issues limited-duration signed media URLs. RSVP uses an hourly limit per invitation and platform IP. Locally, requests share a fallback bucket. In a deployment behind a proxy other than Vercel, adapt the RSVP route to use a verified client-IP header. Periodically remove expired buckets from `rsvp_limits`. View counts estimate visible browser sessions with JavaScript enabled. The public page renders without waiting for the analytics request. Photo uploads are resized, re-encoded and stripped of metadata before storage.
 
-## Connect Razorpay
+## Free publishing
 
-Set all three Razorpay variables from `.env.example`. Point Razorpay’s signed webhook at `/api/webhook` and subscribe to `payment.captured` and `payment.failed`. Configure payment capture in Razorpay. Use test keys in an isolated staging environment. Confirm the captured amount, order ID, and template match before publishing. The browser callback verifies its receipt on the server and reports the stored status. The signed server webhook records captured payments, and the database checks entitlement when it publishes. Apply the workflow retry migration before enabling the new webhook endpoint. Signed duplicates and late failure events cannot add another captured payment.
+Every template is free. Signed-in users can publish directly after applying all database migrations. Razorpay credentials are unnecessary. New checkout requests return HTTP 410. Legacy order records and signed webhooks remain supported for reconciliation.
 
 ## Validate
 
@@ -37,7 +37,7 @@ npm run build
 npm run test:workflows
 ```
 
-For browser tests, run `npx playwright install chromium`, start a server without service credentials, then run `npm run test:browser`. Set `TEST_BASE_URL` to use a different URL. The HTTP workflow test starts a production build against simulated Supabase endpoints to exercise request authentication, retry behavior, photo processing, and webhook signatures. The database test runs the migrations in embedded PostgreSQL with mock Supabase schemas and exercises RLS, draft revisions, snapshot isolation, payment gating, analytics, and RSVP rate limiting. Hosted Supabase authentication and Razorpay settlement require provider integration testing.
+For browser tests, run `npx playwright install chromium`, start a server without service credentials, then run `npm run test:browser`. Set `TEST_BASE_URL` to use a different URL. The HTTP workflow test starts a production build against simulated Supabase endpoints to exercise request authentication, retry behavior, photo processing, and webhook signatures. The database test runs the migrations in embedded PostgreSQL with mock Supabase schemas and exercises RLS, draft revisions, snapshot isolation, free publication, analytics, and RSVP rate limiting. Hosted Supabase authentication and Razorpay settlement require provider integration testing.
 
 ## Deploy
 
@@ -55,7 +55,7 @@ Generate a new preview link after making edits. Publishing opens the sharing
 controls with the permanent guest URL.
 
 Apply `supabase/migrations/202612030002_palace_themes.sql` after the Rajbari
-migration to enable both new templates for cloud drafts and paid publication.
+migration to enable both new templates for cloud drafts and free publication.
 
 Nouka Bilas and Deepabali add illustrated riverboat and oil-lamp scenes. Apply
 the 202612030003 migration to register both in configured Supabase projects.
