@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -11,12 +12,13 @@ const snapshot = cache(async (slug: string) => {
   if (!configured() || !slugSchema.safeParse(slug).success) return null;
   const { data, error } = await db()
     .from("publications")
-    .select("snapshot")
+    .select("snapshot,expires_at")
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
+  if(data?.expires_at && Date.parse(data.expires_at)<=Date.now()) return null;
   const parsed = draftSchema.safeParse(data?.snapshot);
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? {...parsed.data,publishedLevel:Number(data?.snapshot?.publishedLevel ?? 2)} : null;
 });
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -37,8 +39,9 @@ export default async function PublicInvitation({ params }: Props) {
   const assets = await media(draft).catch(() => ({}));
   return (
     <>
-      <InvitationViews slug={slug} />
-      <Invitation draft={draft} slug={slug} assets={assets} />
+      {draft.publishedLevel===2 && <InvitationViews slug={slug} />}
+      <Invitation draft={draft.publishedLevel===0?{...draft,motion:false}:draft} slug={slug} assets={assets} />
+      {draft.publishedLevel===0 && <footer className="p-5 text-center"><Link href="/">Made with Vivah Studio</Link></footer>}
     </>
   );
 }

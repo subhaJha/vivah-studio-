@@ -37,6 +37,7 @@ type Row = {
   status: string;
   detail: string;
   price?: number;
+  featured?:boolean;category?:string;
   active?: boolean;
   slug?: string;
   invitation?: string;
@@ -149,8 +150,8 @@ export default async function Admin({
       id: t.id,
       name: t.title,
       status: t.active ? "Active" : "Hidden",
-      detail: "Free",
-      price: t.price,
+      detail: t.minimum_plan,
+      price: t.price,featured:t.featured,category:t.category,
       active: t.active,
     }));
   }
@@ -221,6 +222,7 @@ export default async function Admin({
       invitation: guest.invitation,
     }));
   }
+  const planRows=view==="overview" ? await dbClient.from("invitation_plans").select("*").order("level") : null;
   const href = (number: number) =>
     "/admin?" +
     new URLSearchParams({
@@ -236,6 +238,9 @@ export default async function Admin({
         Customer dashboard
       </Link>
       <h1 className="serif mt-2 text-5xl">Studio administration</h1>
+      {view==="overview"&&<details className="mt-5 rounded-xl border p-4"><summary>Account storage quota</summary><form action={manage}><input type="hidden" name="action" value="storage"/><label>MiB per account <input name="megabytes" required type="number" min={3} max={10240}/></label><button>Save quota</button></form></details>}
+      {planRows?.data&&<details className="mt-5 rounded-xl border p-4"><summary>Plan pricing and limits</summary>{planRows.data.map(p=><form key={p.id} action={manage} className="my-4 flex flex-wrap items-end gap-3"><input type="hidden" name="action" value="plan"/><input type="hidden" name="id" value={p.id}/><strong>{p.id}</strong><label>Price (paise)<input className="field" type="number" name="paise" required defaultValue={p.paise}/></label><label>Photos<input className="field" type="number" name="photos" required defaultValue={p.photos}/></label><label>Hosting days (blank for unlimited)<input className="field" type="number" name="days" defaultValue={p.hosting_days??""}/></label><button>Save plan</button></form>)}</details>}
+      {view==="overview"&&<details className="mt-5 rounded-xl border p-4"><summary>Promotional discounts</summary><form action={manage} className="my-3 flex flex-wrap items-end gap-3"><input type="hidden" name="action" value="coupon"/><label>Code <input className="field" required name="code" maxLength={32}/></label><label>Discount % <input className="field" required type="number" name="percent" min={1} max={90}/></label><label>Valid through <input className="field" required type="date" name="expires"/></label><label><input type="checkbox" defaultChecked name="active"/> Active</label><button>Save coupon</button></form></details>}
       <nav aria-label="Manage studio" className="mt-6 flex flex-wrap gap-2">
         {tabs.map((tab) => (
           <Button
@@ -360,6 +365,8 @@ export default async function Admin({
                         >
                           <input type="hidden" name="id" value={row.id} />
                           <input type="hidden" name="action" value="template" />
+                          <label>Category <input name="category" defaultValue={row.category??""} maxLength={40}/></label><label><input name="featured" type="checkbox" defaultChecked={row.featured}/> Featured</label>
+                          <label>Plan <select name="plan" defaultValue={row.detail}><option value="free">Free</option><option value="classic">Classic</option><option value="royal">Royal Premium</option></select></label>
                           <label>
                             Title{" "}
                             <input

@@ -5,6 +5,7 @@ import { draftSchema, dateLabel } from "@/lib/invitation";
 import { configured, db, user } from "@/lib/server";
 import { templates } from "@/lib/templates";
 import { signOut } from "../login/actions";
+import {manageInvitation} from "./actions";
 import { Profile } from "./profile";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export default async function Dashboard() {
     database
       .from("invitations")
       .select(
-        "id,draft,publications(slug),invitation_analytics(views),rsvp_responses(id,name,attending,guests,message),orders(provider_order,amount,created_at,payments(status))",
+        "id,draft,legacy_access,publications(slug),invitation_analytics(views),rsvp_responses(id,name,attending,guests,message),orders(target_plan,provider_order,amount,created_at,payments(status))",
       )
       .eq("owner", customer.id)
       .order("updated_at", { ascending: false }),
@@ -82,6 +83,8 @@ export default async function Dashboard() {
               ? item.publications[0]
               : item.publications
           )?.slug;
+          const purchased=item.orders.filter(o=>o.payments.some(p=>p.status==="captured")).map(o=>o.target_plan);
+          const plan=item.legacy_access||purchased.includes("royal")?"Royal Premium":purchased.includes("classic")?"Classic":"Free";
           const views = item.invitation_analytics.reduce(
             (sum, row) => sum + Number(row.views),
             0,
@@ -105,7 +108,7 @@ export default async function Dashboard() {
               </div>
               <div className="grid gap-3 p-5">
                 <p className="text-sm font-semibold text-wine">
-                  {slug ? "Published" : "Draft"} · {art.title}
+                  {slug ? "Published" : "Draft"} · {art.title} · {plan}
                 </p>
                 <p className="text-sm text-muted">
                   {dateLabel(draft.date) || "Wedding date pending"}
@@ -132,6 +135,7 @@ export default async function Dashboard() {
                     </Link>
                   </Button>
                 </div>
+                <form action={manageInvitation} className="flex gap-4 text-sm"><input type="hidden" name="id" value={item.id}/><button name="action" value="duplicate">Duplicate invitation</button>{slug&&<button name="action" value="unpublish">Unpublish</button>}</form>
                 {!!item.rsvp_responses.length && (
                   <details>
                     <summary className="cursor-pointer">
@@ -161,6 +165,7 @@ export default async function Dashboard() {
                             : o.payments.some((p) => p.status === "failed")
                               ? "Failed"
                               : "Pending"}
+                          {o.payments.some(p=>p.status==="captured")&&<Link className="ml-3 underline" href={"/dashboard/receipt/"+o.provider_order}>Receipt</Link>}
                         </li>
                       ))}
                     </ul>

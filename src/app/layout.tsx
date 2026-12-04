@@ -10,7 +10,7 @@ const origin = siteOrigin();
 export const metadata: Metadata = {
   metadataBase: origin ? new URL(origin) : undefined,
   title: "Vivah Studio · Digital Wedding Invitations",
-  description: "Create and share an unforgettable digital wedding invitation.",
+  description: "Create an animated wedding invitation website with music, photos and online RSVPs. Explore Bengali wedding invitations and illustrated designs for celebrations across India.",
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

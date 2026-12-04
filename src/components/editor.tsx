@@ -4,12 +4,28 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import {rituals} from "@/lib/rituals";
 import { soundtracks } from "@/lib/soundtrack";
 import { previewLink } from "@/lib/preview-link";
 import { Invitation } from "@/components/invitation";
 import { draftSchema, publishSchema, type Draft } from "@/lib/invitation";
 import { templates, isPalaceTemplate } from "@/lib/templates";
 
+type CheckoutOptions = {
+  key: string;
+  order_id: string;
+  amount: number;
+  currency: string;
+  name: string;
+  handler: (receipt: Record<string, string>) => void;
+  modal: { ondismiss: () => void };
+};
+type RazorpayWindow = Window & {
+  Razorpay?: new (options: CheckoutOptions) => {
+    open: () => void;
+    on: (name: string, fn: () => void) => void;
+  };
+};
 const events = [
   "Engagement",
   "Haldi",
@@ -45,6 +61,8 @@ export function Editor({
   initial,
   revision,
   published,
+  owned=0,
+  paymentAvailable=false,
   demo = false,
   accountAvailable = true,
   initialAssets = {},
@@ -53,6 +71,8 @@ export function Editor({
   initial: Draft;
   revision: number;
   published?: string;
+  owned?:number;
+  paymentAvailable?:boolean;
   demo?: boolean;
   accountAvailable?: boolean;
   initialAssets?: Record<string, string>;
@@ -67,7 +87,7 @@ export function Editor({
   const version = useRef(revision);
   const pending = useRef<Promise<boolean> | null>(null);
   const [tab, setTab] = useState<(typeof tabs)[number]>("Couple");
-  const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
+  const [device, setDevice] = useState<"mobile" | "tablet" | "desktop">("mobile");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [working, setWorking] = useState(false);
@@ -75,6 +95,7 @@ export function Editor({
   const [shared, setShared] = useState("");
   const [live, setLive] = useState(published);
   const [qr, setQr] = useState("");
+  const [coupon,setCoupon]=useState("");
   const [ready, setReady] = useState(!demo);
 
   useEffect(() => {
@@ -91,6 +112,7 @@ export function Editor({
         const data = {
           ...parsed.data,
           photo: "",
+          gallery: [],
           music: restored ? parsed.data.music : "",
           template:
             stored.entryTemplate === initial.template
@@ -194,8 +216,10 @@ export function Editor({
     return () => window.removeEventListener("beforeunload", protect);
   }, [getValues]);
 
-  async function upload(file: File | undefined, field: "photo" | "music") {
+  async function upload(file: File | undefined, field: "photo" | "music" | "gallery") {
     if (!file) return;
+    if(field==="gallery" && (getValues("gallery")?.length ?? 0)>=30){setNotice("A gallery holds up to 30 photos.");return;}
+    function attach(path:string){if(field==="gallery")setValue("gallery",[...(getValues("gallery")||[]),path]);else setValue(field,path);}
     if (file.size > 3145728) {
       setNotice("Select a file up to 3 MB.");
       return;
@@ -207,6 +231,7 @@ export function Editor({
           field === "photo"
             ? "00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000001.jpg"
             : "00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000002.mp3";
+        if(field==="gallery") path=crypto.randomUUID()+"/"+crypto.randomUUID()+".jpg";
         const source = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result));
@@ -222,7 +247,7 @@ export function Editor({
           } catch { /* Storage may be full or disabled. Playback still works. */ }
         }
         setAssets((prev) => ({ ...prev, [path]: source }));
-        setValue(field, path);
+        attach(path);
         setNotice(persisted ? "Song saved in this browser." : "Media added for this preview session.");
       } else {
         const form = new FormData();
@@ -235,7 +260,7 @@ export function Editor({
         const result = await response.json();
         if (!response.ok) throw new Error(result.message);
         setAssets((prev) => ({ ...prev, [result.path]: result.url }));
-        setValue(field, result.path);
+        attach(result.path);
         setNotice("Media uploaded.");
       }
       if (field === "music") {
@@ -267,6 +292,86 @@ export function Editor({
       setNotice("Invitation published. Your guest link is ready.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Publishing failed.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function checkout(plan:"classic"|"royal") {
+    setWorking(true);
+    setNotice("Preparing checkout…");
+    try {
+      if (!(await save.current(true))) return;
+      const win = window as RazorpayWindow;
+      if (!win.Razorpay)
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://checkout.razorpay.com/v1/checkout.js";
+          const fail = () => {
+            clearTimeout(timeout);
+            script.remove();
+            reject(new Error("Checkout could not load. Please try again."));
+          };
+          const timeout = setTimeout(fail, 12000);
+          script.onload = () => {
+            clearTimeout(timeout);
+            resolve();
+          };
+          script.onerror = fail;
+          document.head.append(script);
+        });
+      if (!win.Razorpay) throw new Error("Checkout could not load.");
+      const response = await fetch("/api/checkout", {
+        signal: AbortSignal.timeout(15000),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id,plan,coupon }),
+      });
+      const order = await response.json();
+      if (!response.ok) throw new Error(order.message);
+      const control = new win.Razorpay({
+        key: order.key,
+        order_id: order.order,
+        amount: order.amount,
+        currency: "INR",
+        name: "Vivah Studio",
+        handler: async (receipt) => {
+          setNotice("Verifying payment…");
+          try {
+            const verified = await fetch("/api/checkout/verify", {
+              signal: AbortSignal.timeout(15000),
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(receipt),
+            });
+            const result = await verified.json();
+            if (!verified.ok) throw new Error(result.message);
+            setNotice(
+              result.status === "captured"
+                ? "Payment verified. Your invitation is ready to publish."
+                : result.status === "failed"
+                  ? "Payment failed. Check your order history before retrying."
+                  : "Payment submitted. Try publishing once the payment is captured.",
+            );
+          } catch {
+            setNotice(
+              "Check your order history for payment status before retrying.",
+            );
+          }
+        },
+        modal: {
+          ondismiss: () =>
+            setNotice(
+              "Checkout closed. You can retry if payment was incomplete.",
+            ),
+        },
+      });
+      control.on("payment.failed", () =>
+        setNotice("Payment failed. You can retry checkout."),
+      );
+      control.open();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Checkout failed.");
     } finally {
       setWorking(false);
     }
@@ -316,6 +421,7 @@ export function Editor({
             try {setShared(previewLink(getValues(), location.origin));}
             catch (error) { setShared(""); setNotice(error instanceof Error ? error.message : "Could not create preview link."); }
           }}>{live ? "Share invitation" : "Get preview link"}</Button>
+          {!demo && owned<2 && <><input className="rounded-lg border px-2" aria-label="Coupon code" placeholder="Coupon code (optional)" value={coupon} maxLength={32} onChange={e=>setCoupon(e.target.value)}/>{(["classic","royal"] as const).filter(p=>p==="royal"||owned===0).map(plan=><Button key={plan} size="sm" variant="outline" disabled={working||!ready||!paymentAvailable} title={paymentAvailable?undefined:"Online payment is not configured"} onClick={()=>void checkout(plan)}>Upgrade to {plan==="classic"?"Classic":"Royal Premium"}</Button>)}</>}
           {demo ? (
             accountAvailable && (
               <Button size="sm" asChild>
@@ -394,6 +500,9 @@ export function Editor({
                   />
                 </Field>
                 {isPalaceTemplate(values.template) && ([["groomFather","বরের পিতা"],["groomMother","বরের মাতা"],["brideFather","কনের পিতা"],["brideMother","কনের মাতা"],["groomFamily","বরের পরিবার"],["brideFamily","কনের পরিবার"]] as const).map(([key,label]) => <Field key={key} label={label}><input className="field" maxLength={80} {...register(key)} /></Field>)}
+                {values.template==="bengali-rituals"&&<fieldset><legend>Wedding rituals</legend>{rituals.map(r=><label key={r} className="block"><input type="checkbox" checked={(values.rituals??rituals).includes(r)} onChange={e=>setValue("rituals",rituals.filter(x=>x===r?e.target.checked:(values.rituals??rituals).includes(x)))}/> {r}</label>)}</fieldset>}
+                <fieldset className="grid gap-2"><legend>Our story · Royal Premium</legend>{(values.story||[]).map((_,i)=><div className="grid gap-2 rounded-xl border p-3" key={i}><Field label="Year or date"><input className="field" {...register(`story.${i}.year`)}/></Field><Field label="Milestone"><input className="field" {...register(`story.${i}.title`)}/></Field><Field label="Memory"><textarea className="field" {...register(`story.${i}.message`)}/></Field><button onClick={()=>setValue("story",values.story?.filter((_,j)=>i!==j))}>Remove milestone</button></div>)}<Button variant="outline" disabled={(values.story?.length??0)>=20} onClick={()=>setValue("story",[...(values.story??[]),{year:"",title:"",message:""}])}>Add milestone</Button></fieldset>
+                <Field label="Story controls language"><select className="field" {...register("language")}><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option></select></Field>
                 <Field label="Introduction">
                   <textarea
                     className="field"
@@ -413,6 +522,8 @@ export function Editor({
                     }
                   />
                 </Field>
+                <Field label="Add gallery photograph"><input type="file" accept="image/jpeg,image/png,image/webp" disabled={working} onChange={e=>void upload(e.target.files?.[0],"gallery")}/></Field>
+                {(values.gallery||[]).map((path,i)=><button key={path} onClick={()=>setValue("gallery",values.gallery?.filter(p=>p!==path))}>Remove photograph {i+1}</button>)}
                 {values.photo && (
                   <Button
                     variant="outline"
@@ -598,6 +709,8 @@ export function Editor({
             )}
             {tab === "Music" && (
               <>
+                <Field label="Royal · start position (seconds)"><input className="field" type="number" min={0} max={86400} {...register("musicStart",{setValueAs:v=>v===""?undefined:Number(v)})}/></Field>
+                <Field label="Royal · delay before playing (seconds)"><input className="field" type="number" min={0} max={120} {...register("musicDelay",{setValueAs:v=>v===""?undefined:Number(v)})}/></Field>
                 <Field label="Invitation soundtrack">
                   <select className="field" value={values.soundtrack || ""} onChange={e=>{
                     setValue("soundtrack",e.target.value ? e.target.value as keyof typeof soundtracks : undefined);
@@ -638,6 +751,18 @@ export function Editor({
             )}
             {tab === "Sharing" && (
               <>
+                {!demo && <Button variant="outline" disabled={working} onClick={async()=>{
+                  setWorking(true);
+                  try {
+                    if(!await save.current(true))return;
+                    const res=await fetch("/api/export/"+id);const data=await res.json();
+                    if(!res.ok)throw Error(data.message);
+                    const {offlineInvitation}=await import("@/lib/offline");
+                    const html=await offlineInvitation(data.draft,data.assets);
+                    const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+                    const a=document.createElement("a");a.href=url;a.download="wedding-invitation.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+                  }catch(err){setNotice(err instanceof Error?err.message:"Export failed.");}finally{setWorking(false);}
+                }}>Download offline invitation · Royal Premium</Button>}
                 <Field label="Link slug">
                   <input
                     className="field"
@@ -713,12 +838,8 @@ export function Editor({
                     <Button
                       variant="outline"
                       onClick={() =>
-                        void import("qrcode")
-                          .then((module) =>
-                            module.toDataURL(link(), { width: 250 }),
-                          )
-                          .then(setQr)
-                          .catch(() => setNotice("QR code generation failed."))
+                        void fetch("/api/qr/"+id).then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.message);setQr(data.qr);}).catch(err=>setNotice(err.message))
+
                       }
                     >
                       Generate QR code
@@ -762,7 +883,7 @@ export function Editor({
           <div className="mx-auto mb-4 flex max-w-5xl flex-wrap items-center justify-between gap-2">
             <h2 className="serif text-2xl">Live preview</h2>
             <div className="flex gap-2">
-              {(["mobile", "desktop"] as const).map((mode) => (
+              {(["mobile", "tablet", "desktop"] as const).map((mode) => (
                 <Button
                   key={mode}
                   size="sm"
@@ -770,13 +891,13 @@ export function Editor({
                   variant={device === mode ? "default" : "outline"}
                   onClick={() => setDevice(mode)}
                 >
-                  {mode === "mobile" ? "Mobile" : "Desktop"}
+                  {mode === "mobile" ? "Mobile" : mode === "tablet" ? "Tablet" : "Desktop"}
                 </Button>
               ))}
             </div>
           </div>
           <div
-            className={`mx-auto overflow-hidden rounded-[1.75rem] border-[5px] border-[#53333c] shadow-soft ${device === "mobile" ? "max-w-[380px]" : "max-w-5xl"}`}
+            className={`mx-auto overflow-hidden rounded-[1.75rem] border-[5px] border-[#53333c] shadow-soft ${device === "mobile" ? "max-w-[380px]" : device==="tablet" ? "max-w-[768px]" : "max-w-5xl"}`}
           >
             <Invitation editor draft={values} assets={assets} />
           </div>

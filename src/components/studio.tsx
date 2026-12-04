@@ -1,7 +1,9 @@
 "use client";
+import { plans,defaultPlan,type PlanCatalog } from "@/lib/plans";
+import { isScene } from "@/lib/scenes";
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useState,useEffect,useContext,createContext } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type Template } from "@/lib/templates";
+const PriceContext=createContext<PlanCatalog>(plans);
 const navigation = [
   { label: "Home", href: "/" },
   { label: "Templates", href: "/templates" },
@@ -42,6 +45,7 @@ function TemplateArt({
   compact?: boolean;
   name?: string;
 }) {
+  if (isScene(template.id)) return <div role="img" aria-label={template.description} className="h-full min-h-[230px] bg-cover bg-center" style={{backgroundImage:`url(/scenes/${template.id}.svg)`}}/>;
   const light = ["ivory-dreams", "blush-bloom"].includes(template.id);
   return (
     <div
@@ -246,6 +250,10 @@ function Home({ catalog }: { catalog: Template[] }) {
                 className="pointer-events-none absolute inset-3 rounded-t-[48%] rounded-b-[15px] border border-[#f4d5a8]/80"
               />
             </div>
+            <Link href="/preview/universe-of-love" className="studio-phone absolute bottom-7 right-0 z-10 block w-32 rounded-[22px] border-4 border-[#422d33] bg-[#181328] p-1.5 text-center text-[#f4dcb8] shadow-xl sm:w-40">
+              <span className="block h-24 rounded-t-xl bg-[url('/scenes/universe-of-love.svg')] bg-cover bg-center sm:h-32"/>
+              <span className="serif block pb-2 text-xl">Souvik &amp; Puja</span><span className="mb-2 block text-xs">Play invitation</span>
+            </Link>
             <Link
               href="/preview/royal-bengali"
               className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#ecddd2] bg-white px-5 py-3 text-sm font-semibold text-wine shadow-soft"
@@ -282,7 +290,7 @@ function Home({ catalog }: { catalog: Template[] }) {
           </Button>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {catalog.slice(0, 3).map((t) => (
+          {[...catalog].sort((a,b)=>Number(Boolean(b.featured))-Number(Boolean(a.featured))).slice(0,3).map((t) => (
             <TemplateTile key={t.id} template={t} />
           ))}
         </div>
@@ -309,7 +317,8 @@ function Home({ catalog }: { catalog: Template[] }) {
     </>
   );
 }
-function TemplateTile({ template }: { template: Template }) {
+function TemplateTile({ template, favourite, toggle }: { template: Template; favourite?:boolean; toggle?:()=>void }) {
+  const pricing=useContext(PriceContext);
   return (
     <Card className="group template-card overflow-hidden shadow-soft">
       <Link
@@ -329,10 +338,11 @@ function TemplateTile({ template }: { template: Template }) {
           <h3 className="serif text-xl">{template.title}</h3>
           <p className="mt-1 text-xs text-muted">{template.description}</p>
           <div className="mt-2 text-sm font-bold text-wine">
-            Free
+            {plans[template.plan ?? defaultPlan(template.id)].name} · ₹{pricing[template.plan ?? defaultPlan(template.id)].paise/100}
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-2">
+          {toggle && <button aria-pressed={favourite} aria-label={`Favourite ${template.title}`} className="self-end p-2 text-wine" onClick={toggle}><Heart size={18} fill={favourite?"currentColor":"none"}/></button>}
           <Button asChild variant="outline" size="sm">
             <Link href={"/preview/" + template.id}>Preview</Link>
           </Button>
@@ -346,10 +356,15 @@ function TemplateTile({ template }: { template: Template }) {
 }
 function Templates({ catalog }: { catalog: Template[] }) {
   const [category, setCategory] = useState("All");
+  const [tier,setTier]=useState("all");
+  const [onlySaved,setOnlySaved]=useState(false);
+  const [saved,setSaved]=useState<string[]>([]);
+  useEffect(()=>{const t=setTimeout(()=>{try{const v=JSON.parse(localStorage.getItem("vivah-favourites")||"[]");if(Array.isArray(v))setSaved(v.filter(x=>typeof x==="string"));}catch{}},0);return ()=>clearTimeout(t);},[]);
+  function toggle(id:string){const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];setSaved(next);try{localStorage.setItem("vivah-favourites",JSON.stringify(next));}catch{}}
   const [search, setSearch] = useState("");
   const shown = catalog.filter(
     (t) =>
-      (category === "All" || t.category === category) &&
+      (category === "All" || t.category === category) && (!onlySaved || saved.includes(t.id)) && (tier==="all" || (t.plan??defaultPlan(t.id))===tier) &&
       `${t.title} ${t.description}`
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -370,7 +385,7 @@ function Templates({ catalog }: { catalog: Template[] }) {
       </div>
       <div className="mt-11 flex flex-wrap items-center justify-between gap-4">
         <div className="flex max-w-full gap-2 overflow-x-auto pb-2">
-          {["All", "Traditional", "Minimal", "Royal", "Floral", "Modern"].map(
+          {["All", ...new Set(catalog.map(t=>t.category))].map(
             (c) => (
               <button
                 key={c}
@@ -399,13 +414,14 @@ function Templates({ catalog }: { catalog: Template[] }) {
           />
         </div>
       </div>
+      <div className="my-4 flex flex-wrap gap-5"><label>Plan <select value={tier} onChange={e=>setTier(e.target.value)}><option value="all">All plans</option>{Object.entries(plans).map(([id,p])=><option key={id} value={id}>{p.name}</option>)}</select></label><label><input type="checkbox" checked={onlySaved} onChange={e=>setOnlySaved(e.target.checked)}/> Favourites</label></div>
       <div className="mb-5 mt-5 text-sm text-muted">
         Showing {shown.length} templates
       </div>
       {shown.length ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((t) => (
-            <TemplateTile key={t.id} template={t} />
+            <TemplateTile key={t.id} template={t} favourite={saved.includes(t.id)} toggle={()=>toggle(t.id)} />
           ))}
         </div>
       ) : (
@@ -418,15 +434,17 @@ function Templates({ catalog }: { catalog: Template[] }) {
 }
 
 export default function Studio({
+  pricing,
   initialPage = "home",
   catalog,
 }: {
+  pricing:PlanCatalog;
   initialPage?: string;
   catalog: Template[];
 }) {
   const page = initialPage === "templates" ? "templates" : "home";
   return (
-    <>
+    <PriceContext.Provider value={pricing}>
       <Header current={page === "home" ? "/" : "/templates"} />
       {page === "home" ? (
         <main>
@@ -455,14 +473,8 @@ export default function Studio({
               </Link>
             </Button>
             <h2 className="serif mt-16 text-4xl">Pricing</h2>
-            <p className="mt-4">
-              Every template is free to customize, publish, and share.
-            </p>
-            <h2 className="serif mt-16 text-4xl">Testimonials</h2>
-            <blockquote className="mt-4 border-l-2 border-wine pl-4 italic">
-              “Seeing the curtain open felt like the start of our wedding.”{" "}
-              <span className="not-italic">— Sample testimonial</span>
-            </blockquote>
+            <div className="my-6 grid gap-4 md:grid-cols-3">{Object.entries(pricing).map(([id,plan])=><div key={id} className="rounded-2xl border border-[#dbc6ab] bg-[#fffaf3] p-6"><h3 className="serif text-3xl">{plan.name}</h3><p className="my-3 font-semibold">₹{plan.paise/100} per invitation</p><p>{plan.summary}</p></div>)}</div>
+            <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Plan comparison</caption><thead><tr>{["Included","Free","Classic","Royal Premium"].map(x=><th className="p-3" key={x}>{x}</th>)}</tr></thead><tbody>{[["Photographs",String(pricing.free.photos),String(pricing.classic.photos),String(pricing.royal.photos)],["Music and maps","—","Included","Included"],["Cinematic themes and RSVP","—","—","Included"]].map(row=><tr key={row[0]}>{row.map((v,i)=><td className="border-t p-3" key={i}>{v}</td>)}</tr>)}</tbody></table></div>
             <h2 className="serif mt-16 text-4xl">Frequently asked questions</h2>
             <details className="mt-4 border-b py-4">
               <summary>Can I preview my invitation before sharing?</summary>
@@ -486,6 +498,6 @@ export default function Studio({
         © Vivah Studio · <Link href="/templates">Templates</Link> ·{" "}
         <Link href="/dashboard">My account</Link>
       </footer>
-    </>
+    </PriceContext.Provider>
   );
 }

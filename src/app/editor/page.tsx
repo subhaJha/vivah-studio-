@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Editor } from "@/components/editor";
 import { draftSchema, emptyDraft } from "@/lib/invitation";
-import { configured, db, media, user } from "@/lib/server";
+import { configured, db, media, user,paymentsConfigured } from "@/lib/server";
 
 export default async function EditorPage({
   searchParams,
@@ -41,7 +41,8 @@ export default async function EditorPage({
       <Editor
         key={newId}
         id={newId}
-        initial={initial}
+        paymentAvailable={paymentsConfigured()}
+        initial={{...initial,slug:"wedding-"+newId}}
         revision={0}
       />
     );
@@ -65,11 +66,15 @@ export default async function EditorPage({
   if (invitation.error || publication.error)
     throw new Error("Could not load invitation.");
   if (!invitation.data) notFound();
+  const quote=await database.rpc("studio_plan_quote",{p_owner:customer.id,p_id:id,p_plan:"royal"}).single();
+  const level=z.object({owned:z.number()}).safeParse(quote.data);
   const draft = draftSchema.parse(invitation.data.draft);
   return (
     <Editor
       key={id}
       id={id}
+      owned={level.data?.owned??0}
+      paymentAvailable={paymentsConfigured()}
       initial={draft}
       revision={invitation.data.revision}
       published={publication.data?.slug}

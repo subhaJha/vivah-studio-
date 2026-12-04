@@ -1,4 +1,8 @@
+import { scenes, sceneIds } from "./scenes";
+import type { Plan } from "./plans";
 export type Template = {
+  plan?: Plan;
+  featured?:boolean;
   id: string;
   title: string;
   category: string;
@@ -112,4 +116,5 @@ export const templates: Template[] = [
     flower: "✧",
     description: "Modern luxury after dark",
   },
+  ...sceneIds.map(id=>({id,title:scenes[id].title,description:scenes[id].description,category:scenes[id].category,price:299,theme:scenes[id].colors[0],accent:scenes[id].colors[1],flower:""})),
 ];

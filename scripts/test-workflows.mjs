@@ -185,7 +185,7 @@ try {
       { cookie },
     );
   assert.equal((await publish()).status, 200);
-  assert.equal((await post("/api/checkout", {}, { cookie })).status, 410);
+  assert.equal((await post("/api/checkout", {}, { cookie })).status, 400);
   const picture = await sharp({
     create: { width: 40, height: 60, channels: 3, background: "#7c243e" },
   })

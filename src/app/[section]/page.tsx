@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { siteOrigin } from "@/lib/site";
 import { notFound } from "next/navigation";
 import Studio from "@/components/studio";
-import { getCatalog } from "@/lib/catalog";
+import { getCatalog,getPlans } from "@/lib/catalog";
 export const metadata: Metadata = {
   title: "Wedding Invitation Templates · Vivah Studio",
   description:
@@ -17,5 +17,5 @@ export default async function Section({
   params: Promise<{ section: string }>;
 }) {
   if ((await params).section !== "templates") notFound();
-  return <Studio initialPage="templates" catalog={await getCatalog()} />;
+  return <Studio initialPage="templates" catalog={await getCatalog()} pricing={await getPlans()} />;
 }

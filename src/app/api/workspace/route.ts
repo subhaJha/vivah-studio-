@@ -40,14 +40,16 @@ export async function POST(req: Request) {
       p_revision: revision,
     });
     if (error) return failed("Publishing failed. Try again.", 503);
-    if (data === "payment") return failed("Free publishing requires the latest database migration.", 503);
+    if (data === "classic" || data === "royal") return failed("Publishing these selections requires "+(data === "royal" ? "Royal Premium" : "Classic")+".",402);
+    if(data === "photos") return failed("Royal Premium supports 30 photographs including the couple portrait.");
+    if(data === "unavailable") return failed("This template is unavailable.",409);
     if (data === "slug")
       return failed("This invitation link is already taken.", 409);
     if (data !== "published")
       return failed("The draft changed. Reload before publishing.", 409);
     return Response.json({ revision, slug: draft.slug });
   }
-  const paths = [draft.photo, draft.music].filter(Boolean);
+  const paths = [...new Set([draft.photo, draft.music,...(draft.gallery ?? [])].filter(Boolean))];
   if (paths.length) {
     if (
       draft.photo.endsWith(".mp3") ||

@@ -1,6 +1,6 @@
 # Vivah Studio
 
-Vivah Studio is a responsive digital wedding invitation builder. It includes six invitation designs and a Royal Bengali experience with a GSAP curtain reveal, optional music, a wedding itinerary, and guest RSVP.
+Vivah Studio is a responsive digital wedding invitation builder. It includes the original marketplace and a Royal Bengali experience with a GSAP curtain reveal, optional music, a wedding itinerary, and guest RSVP.
 
 ## Run locally
 
@@ -23,9 +23,19 @@ Open http://localhost:3000. With no external credentials, the marketplace, inter
 
 Drafts and guest replies are private. Publication copies the validated draft into a separate snapshot. The public route reads only snapshots and issues limited-duration signed media URLs. RSVP uses an hourly limit per invitation and platform IP. Locally, requests share a fallback bucket. In a deployment behind a proxy other than Vercel, adapt the RSVP route to use a verified client-IP header. Periodically remove expired buckets from `rsvp_limits`. View counts estimate visible browser sessions with JavaScript enabled. The public page renders without waiting for the analytics request. Photo uploads are resized, re-encoded and stripped of metadata before storage.
 
-## Free publishing
+## Commercial upgrade branch
 
-Every template is free. Signed-in users can publish directly after applying all database migrations. Razorpay credentials are unnecessary. New checkout requests return HTTP 410. Legacy order records and signed webhooks remain supported for reconciliation.
+The existing 11 templates remain available alongside 30 new illustrated scenes. See
+[implementation progress](IMPLEMENTATION_PROGRESS.md) for acceptance coverage and release blockers.
+Default one-time prices are ₹0, ₹99 and ₹299. Each confirmed capture belongs to one invitation.
+Existing invitations retain access when migrating from the free version.
+
+Use a separate Supabase project and Razorpay test keys for staging. Apply the migrations in
+filename order, set the environment variables in `.env.example`, and register the HTTPS
+`/api/webhook` endpoint for `payment.captured` and `payment.failed`. The webhook secret is
+separate from the API key secret. Verify amount, currency, failed/captured transitions and
+Classic-to-Royal upgrades with a sandbox account before promoting a Vercel preview.
+Production currently runs the previous free release.
 
 ## Validate
 

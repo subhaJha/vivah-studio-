@@ -76,9 +76,10 @@ export async function POST(req: Request) {
   if (result.error) return failed("Upload failed.", 503);
   const record = await database
     .from("invitation_assets")
-    .insert({ path, owner: customer.id });
+    .insert({ path, owner: customer.id, bytes:bytes.length });
   if (record.error) {
     await bucket.remove([path]);
+    if(record.error.code==="P0001")return failed("Your account storage is full.",413);
     return failed("Could not register upload.", 503);
   }
   const { data, error } = await bucket.createSignedUrl(path, 3600);

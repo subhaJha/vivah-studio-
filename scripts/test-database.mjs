@@ -52,12 +52,13 @@ try {
     ]);
   assert.equal(await save(0, draft), 1);
   assert.equal(await save(0, draft), null);
-  assert.equal(await publish(1), "published");
+  assert.equal(await publish(1), "royal");
   await pg.query(
-    "insert into public.orders(provider_order,invitation,template,amount) values('order_test',$1,'royal-bengali',99900)",
+    "insert into public.orders(provider_order,invitation,template,amount,target_plan) values('order_test',$1,'royal-bengali',29900,'royal')",
     [id],
   );
-  const payment = (fingerprint, id, status, amount = 99900) =>
+  assert.equal(await scalar("select amount from public.studio_plan_quote($1,$2,'classic')",[id,owner]),9900);
+  const payment = (fingerprint, id, status, amount = 29900) =>
     scalar("select public.process_studio_payment($1,$2,'order_test',$3,$4)", [
       fingerprint.repeat(64),
       id,
@@ -65,7 +66,7 @@ try {
       amount,
     ]);
   assert.equal(await payment("a", "pay_test", "failed"), "recorded");
-  assert.equal(await publish(1), "published");
+  assert.equal(await publish(1), "royal");
   assert.equal(await payment("b", "pay_test", "captured", 1), "mismatch");
   assert.equal(await payment("b", "pay_test", "captured"), "recorded");
   assert.equal(await payment("b", "pay_test", "captured"), "duplicate");
@@ -117,8 +118,20 @@ try {
   assert.equal(await rsvp(firstSubmission), "accepted");
   assert.equal(
     await scalar("select public.studio_admin_overview()->>'revenue'"),
-    "99900",
+    "29900",
   );
+  const second=randomUUID();
+  const basic={...draft,template:"ivory-dreams",slug:"wedding-"+second,rsvp:false};
+  const saveSecond=(rev,d)=>scalar("select public.save_studio_draft($1,$2,$3,$4)",[owner,second,rev,JSON.stringify(d)]);
+  const publishSecond=rev=>scalar("select public.publish_studio_draft($1,$2,$3)",[owner,second,rev]);
+  assert.equal(await saveSecond(0,basic),1);
+  assert.equal(await publishSecond(1),"published");
+  assert.equal(await saveSecond(1,{...basic,soundtrack:"river-at-dawn"}),2);
+  assert.equal(await publishSecond(2),"classic");
+  await pg.query("insert into public.orders(provider_order,invitation,template,amount,target_plan) values('order_classic',$1,'ivory-dreams',9900,'classic')",[second]);
+  await scalar("select public.process_studio_payment($1,'pay_classic','order_classic','captured',9900)",["e".repeat(64)]);
+  assert.equal(await publishSecond(2),"published");
+  assert.equal(await scalar("select amount from public.studio_plan_quote($1,$2,'royal')",[second,owner]),20000);
   await pg.exec("set role authenticated");
   await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [
     guest,
@@ -140,7 +153,7 @@ try {
   await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [
     owner,
   ]);
-  assert.equal(await scalar("select count(*) from public.invitations"), 1);
+  assert.equal(await scalar("select count(*) from public.invitations"), 2);
   assert.equal(await scalar("select count(*) from public.rsvp_responses"), 5);
   await pg.exec("reset role; set role anon");
   await assert.rejects(

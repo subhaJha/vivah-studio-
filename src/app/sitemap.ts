@@ -10,6 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     "/",
     "/templates",
+    ...new Set(catalog.map(t=>"/themes/"+t.category.toLowerCase())),
     ...catalog.map((template) => "/preview/" + template.id),
   ].map((path) => ({
     url: new URL(path, origin).href,

@@ -62,7 +62,7 @@ export const user = cache(async () => {
   return data.user;
 });
 export async function media(draft: Draft) {
-  const paths = [draft.photo, draft.music].filter(Boolean);
+  const paths = [...new Set([draft.photo, draft.music,...(draft.gallery ?? [])].filter(Boolean))];
   if (!paths.length) return {};
   const { data, error } = await db()
     .storage.from("invitation-media")

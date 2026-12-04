@@ -1,5 +1,11 @@
 "use client";
 
+import {defaultPlan} from "@/lib/plans";
+import {Countdown} from "./countdown";
+import {ClassicOpening} from "./classic-opening";
+import { MusicPlayer } from "./music-player";
+import dynamic from "next/dynamic";
+import { isScene } from "@/lib/scenes";
 import { soundtracks } from "@/lib/soundtrack";
 import { Rajbari } from "./rajbari";
 import { useRef, useState } from "react";
@@ -7,6 +13,8 @@ import { MotionConfig, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { dateLabel, type Draft } from "@/lib/invitation";
 import { templates, isPalaceTemplate } from "@/lib/templates";
+
+const StoryScene = dynamic(()=>import("./story-scene"));
 
 export function Invitation({
   draft,
@@ -22,6 +30,7 @@ export function Invitation({
   const template =
     templates.find((t) => t.id === draft.template) ?? templates[0];
   const cinematic = template.id === "royal-bengali" && !editor;
+  const envelope=defaultPlan(template.id)==="classic" && !cinematic && !editor;
   const [opened, setOpened] = useState(false);
   const [opening, setOpening] = useState(false);
   const [notice, setNotice] = useState("");
@@ -35,7 +44,6 @@ export function Invitation({
     assets[draft.photo] ||
     (!editor && !slug && cinematic ? "/bengali-wedding.webp" : undefined);
   const audio = assets[draft.music] || (draft.soundtrack ? "/music/"+draft.soundtrack+".mp3" : draft.songUrl?.startsWith("https://") ? draft.songUrl : undefined);
-  const [failedAudio,setFailedAudio] = useState<string>();
   const songName = draft.soundtrack ? soundtracks[draft.soundtrack] : draft.musicName || "আমাদের গান";
 
   async function open() {
@@ -78,12 +86,8 @@ export function Invitation({
           "invitation " + template.id + (draft.font === "serif" ? " serif" : "")
         }
       >
-        {audio && <section className="sticky top-0 z-10 flex flex-wrap items-center justify-center gap-2 bg-[#351321] px-3 py-2 text-center text-[#ffeabc]">
-          <span className="text-sm">♫ {songName}</span>
-          <audio key={audio} src={audio} onError={()=>setFailedAudio(audio)} onCanPlay={()=>setFailedAudio(undefined)} controls loop preload="metadata" aria-label={"Play "+songName} className="h-10 max-w-full" />
-          {failedAudio === audio && <small role="status">This recording could not load. Check the audio link or choose a library song.</small>}
-        </section>}
-        {isPalaceTemplate(template.id) ? <Rajbari draft={draft} editor={editor} assets={assets} /> : <div
+        {audio && <MusicPlayer key={audio+":"+draft.musicStart+":"+draft.musicDelay} src={audio} title={songName} start={draft.musicStart} delay={draft.musicDelay}/>}
+        {envelope && !opened ? <ClassicOpening names={[draft.bride,draft.groom].filter(Boolean).join(" & ")} onOpen={()=>setOpened(true)}/> : isScene(template.id) ? <StoryScene key={template.id} id={template.id} draft={draft} editor={editor}/> : isPalaceTemplate(template.id) ? <Rajbari draft={draft} editor={editor} assets={assets} /> : <div
           className="relative isolate overflow-hidden"
           inert={cinematic && !opened ? true : undefined}
         >
@@ -162,11 +166,14 @@ export function Invitation({
         )}
         <div
           id={editor ? undefined : "celebration"}
-          hidden={cinematic && !opened}
+          hidden={(cinematic||envelope) && !opened}
           style={{ borderColor: draft.color || template.accent }}
           className="invitation-celebration border-t-4 bg-[#fcf5eb] px-7 py-16 text-center text-[#522b35]"
         >
+          {Boolean(draft.gallery?.length) && <section aria-label="Wedding photographs" className="mx-auto mb-8 grid max-w-4xl grid-cols-2 gap-4">{draft.gallery?.map((path,i)=>assets[path]&&<figure key={path}>{/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={assets[path]} alt={`Wedding photograph ${i+1}`} loading="lazy" className="h-auto w-full rounded-xl"/></figure>)}</section>}
           {!isPalaceTemplate(template.id) && <>
+          {defaultPlan(template.id)!=="free"&&draft.date&&<Countdown date={draft.date} time={draft.time}/>}
           {photo && (
             <section aria-label="The couple">
               <div className="invitation-reveal mx-auto mb-10 max-w-lg overflow-hidden rounded-t-[12rem] shadow-soft">

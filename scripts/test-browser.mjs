@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const base = process.env.TEST_BASE_URL ?? "http://localhost:3000";
-const browser = await chromium.launch({ args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath:process.env.CHROME_PATH || undefined, args: ["--no-sandbox"] });
 try {
   const noJs = await browser.newContext({
     javaScriptEnabled: false,
@@ -48,7 +48,7 @@ try {
   await page.waitForURL("**/templates");
   assert.equal(
     await page.getByRole("link", { name: "Customize", exact: true }).count(),
-    6,
+    41,
   );
   await page.getByRole("button", { name: "Minimal", exact: true }).click();
   assert.equal(
@@ -83,11 +83,13 @@ try {
     "true",
   );
   assert.equal(await page.getByRole("button", { name: /checkout/i }).count(), 0);
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("vivah-studio-draft-v2")||"{}").bride==="Riya");
   await page.reload();
+  await page.waitForFunction(()=>document.querySelector('input[name="bride"]')?.value==="Riya");
   assert.equal(await page.getByLabel("Bride name").inputValue(), "Riya");
   await page.goto(base + "/preview/royal-bengali");
   await page.getByRole("button", { name: "Open invitation" }).click();
-  await page.getByRole("heading", { name: "Ananya & Arjun" }).waitFor();
+  await page.getByRole("heading", { name: "Puja & Souvik" }).waitFor();
   await page.getByRole("heading", { name: "Celebration itinerary" }).waitFor();
   assert.equal((await page.goto(base + "/admin")).status(), 200);
   await page.getByText("Admin setup", { exact: true }).waitFor();
@@ -106,10 +108,10 @@ try {
   });
   await animated.goto(base + "/preview/royal-bengali");
   await animated.getByRole("button", { name: "Open invitation" }).click();
-  await animated.getByRole("heading", { name: "Ananya & Arjun" }).waitFor();
+  await animated.getByRole("heading", { name: "Puja & Souvik" }).waitFor();
   await animated.getByRole("heading", { name: "Kindly RSVP" }).waitFor();
   await animated.goto(base + "/preview/ivory-dreams");
-  const names = animated.getByRole("heading", { name: "Ananya & Arjun" });
+  const names = animated.getByRole("heading", { name: "Puja & Souvik" });
   assert.equal(
     await names.evaluate((node) => getComputedStyle(node).animationName),
     "invitation-arrive",
